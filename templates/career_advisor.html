@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Career Advisor — StudentPulse AI{% endblock %}
+{% block breadcrumb %}Career Advisor{% endblock %}
+{% block content %}
+{% set gap_skills = analysis.skills|rejectattr('status', 'equalto', 'Strong')|list %}
+{% set top_gap = gap_skills[0].name if gap_skills else (analysis.skills[0].name if analysis.skills else 'Python') %}
+
+<section class="page-heading">
+  <div>
+    <span class="eyebrow" style="color:var(--violet);">PERSONALIZED, RULE-BASED CAREER SUPPORT</span>
+    <h1>Career Advisor</h1>
+    <p>Get practical guidance based on your saved career goal, readiness, and skill gaps. Advice is produced by transparent in-app rules, not an external AI service.</p>
+  </div>
+  <div class="heading-actions">
+    <a class="button button-secondary" href="{{ url_for('main.career_advisor', session='session-' ~ range(1000, 9999)|random) }}">{{ icon('plus', 15) }} New conversation</a>
+  </div>
+</section>
+
+<div class="ai-privacy-note">
+  <strong>Privacy:</strong> Guidance is calculated inside this app from your saved career goal (<strong>{{ analysis.role or 'not selected' }}</strong>), readiness (<strong>{{ analysis.readiness }}%</strong>), and skill gaps. Your messages are not sent to an external AI provider. Conversation history is stored in your account until you clear the thread or an administrator runs configured retention cleanup{% if ai_chat_retention_days > 0 %} ({{ ai_chat_retention_days }} days){% else %}; no automatic retention period is enabled{% endif %}.
+</div>
+
+<div class="ai-coach-shell">
+  <aside class="ai-history-sidebar">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span class="eyebrow">CONVERSATION HISTORY</span>
+      <form method="post" action="{{ url_for('main.clear_ai_chat') }}" data-confirm="Clear messages in this conversation thread?">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="session_id" value="{{ active_session }}">
+        <button class="text-danger" type="submit" style="font-size:12px;">Clear thread</button>
+      </form>
+    </div>
+    <div class="ai-session-list">
+      <a class="ai-session-item {% if active_session == 'default' %}is-active{% endif %}" href="{{ url_for('main.career_advisor', session='default') }}">
+        <strong>Main conversation</strong>
+        <small class="muted" style="display:block;font-size:11.5px;">Your primary career guidance thread</small>
+      </a>
+      {% for s in sessions if s.session_id != 'default' %}
+      <a class="ai-session-item {% if active_session == s.session_id %}is-active{% endif %}" href="{{ url_for('main.career_advisor', session=s.session_id) }}">
+        <strong style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ s.preview or s.session_id }}</strong>
+        <small class="muted">{{ s.count }} messages</small>
+      </a>
+      {% endfor %}
+    </div>
+  </aside>
+
+  <section class="card ai-chat-panel">
+    <div class="card-top">
+      <div>
+        <span class="eyebrow" style="color:var(--violet);">CAREER GUIDANCE · {{ active_session }}</span>
+        <h2>Career Advisor</h2>
+      </div>
+      <span class="source-tag">Rule-based · {{ analysis.readiness }}% readiness</span>
+    </div>
+
+    <div class="prompt-chips" aria-label="Career guidance topics">
+      <button class="prompt-chip" type="button" data-advisor-prompt="What skill should I practice first for {{ analysis.role or 'my career goal' }}?">Skill suggestions</button>
+      <button class="prompt-chip" type="button" data-advisor-prompt="How should I prepare for campus placement for {{ analysis.role or 'my target role' }}?">Placement preparation</button>
+      <button class="prompt-chip" type="button" data-advisor-prompt="Give me resume guidance for {{ analysis.role or 'my target role' }}.">Resume guidance</button>
+      <button class="prompt-chip" type="button" data-advisor-prompt="Help me practice an interview question for {{ analysis.role or 'my target role' }}.">Interview preparation</button>
+    </div>
+
+    <div class="ai-chat-log" id="aiChatLog" aria-live="polite" aria-label="Conversation">
+      {% if history %}
+        {% for msg in history %}
+          <div class="ai-message {{ msg.role }}" data-raw-content="{{ msg.content }}">
+            <div class="ai-msg-header">
+              <strong>{{ 'You' if msg.role == 'user' else 'Career Advisor' }}</strong>
+              {% if msg.role == 'assistant' %}
+              <div class="ai-msg-actions">
+                <button type="button" class="ai-msg-btn" data-copy-msg title="Copy response">Copy</button>
+                {% if loop.last %}
+                  <button type="button" class="ai-msg-btn" data-regenerate-msg title="Refresh guidance from your current profile">Refresh guidance</button>
+                {% endif %}
+              </div>
+              {% endif %}
+            </div>
+            <div class="ai-msg-body">{{ msg.content }}</div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="ai-welcome-screen" id="aiChatEmpty">
+          <h3>Plan your next step toward {{ analysis.role or 'your career goal' }}</h3>
+          <p>Your saved profile shows <strong>{{ analysis.readiness }}%</strong> readiness and <strong>{{ gap_skills|length }}</strong> role-skill gap(s). Choose a topic or ask a career question.</p>
+          <div class="ai-welcome-grid">
+            <button type="button" class="ai-welcome-card" data-advisor-prompt="What should I practice first to improve {{ top_gap }} for {{ analysis.role or 'my target role' }}?">
+              <span class="eyebrow">SKILL GAP SPRINT</span>
+              <strong>Strengthen {{ top_gap }}</strong>
+              <small>Get a practical next action for your recorded skill gaps.</small>
+            </button>
+            <button type="button" class="ai-welcome-card" data-advisor-prompt="How can I prepare for placement interviews for {{ analysis.role or 'my role' }}?">
+              <span class="eyebrow">PLACEMENT PREP</span>
+              <strong>Prepare for placements</strong>
+              <small>Follow a concise plan for applications and interviews.</small>
+            </button>
+            <button type="button" class="ai-welcome-card" data-advisor-prompt="How should I improve my resume for {{ analysis.role or 'my target role' }}?">
+              <span class="eyebrow">RESUME REVIEW</span>
+              <strong>Present your experience</strong>
+              <small>Make your saved education and portfolio evidence clear.</small>
+            </button>
+            <button type="button" class="ai-welcome-card" data-advisor-prompt="Help me practice an interview question about {{ top_gap }}.">
+              <span class="eyebrow">INTERVIEW PRACTICE</span>
+              <strong>Practice a role-focused question</strong>
+              <small>Use a structured answer and identify one improvement.</small>
+            </button>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="ai-error-banner" id="aiChatError" hidden role="alert">
+      <span id="aiChatErrorText"></span>
+      <button type="button" class="button button-small button-secondary" id="aiRetryButton">Retry</button>
+    </div>
+
+    <form class="ai-chat-form" id="aiChatForm" data-chat-endpoint="{{ chat_endpoint or '/api/ai/chat' }}">
+      <input type="hidden" id="aiCsrfToken" value="{{ csrf_token() }}">
+      <input type="hidden" id="aiSessionId" value="{{ active_session }}">
+      <label for="aiChatInput">Ask Career Advisor</label>
+      <div class="ai-chat-input-row">
+        <textarea id="aiChatInput" maxlength="2000" rows="2" placeholder="Ask about skills, placements, your resume, or interview preparation…" required></textarea>
+        <button class="button button-primary" type="submit">Send &rarr;</button>
+      </div>
+      <p class="muted" id="aiChatStatus" role="status" style="margin-top:8px;font-size:12.5px;"></p>
+    </form>
+  </section>
+
+  <aside class="card sticky-panel">
+    <span class="eyebrow" style="color:var(--violet);">YOUR PRIORITY SKILLS</span>
+    <h2 style="margin-top:4px;">Next areas to strengthen</h2>
+    <p class="muted" style="font-size:13.5px;margin:8px 0 14px;">Suggestions are ordered using the skill levels saved in your profile and the target requirements for {{ analysis.role or 'your selected career path' }}.</p>
+    {% if gap_skills %}
+      <div class="ai-plan-result">
+        {% for skill in gap_skills[:3] %}
+        <div style="padding:10px 0;border-bottom:1px solid var(--border);">
+          <strong>{{ skill.name }}</strong>
+          <p class="muted" style="font-size:12.5px;margin:4px 0;">{{ skill.level_label }} → {{ skill.target_label }} · {{ skill.priority }} priority</p>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted" style="font-size:13px;">{% if analysis.role %}Your saved role skills currently meet their targets. Keep building project evidence and practicing interviews.{% else %}Choose a career goal to see personalized skill priorities.{% endif %}</p>
+    {% endif %}
+    <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+      <a class="text-link" href="{{ url_for('main.gap_analysis') }}">Open skill gap analysis &rarr;</a>
+      <a class="text-link" style="display:block;margin-top:8px;" href="{{ url_for('main.growth_plan') }}">Open growth plan &rarr;</a>
+    </div>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/career_advisor.js') }}" defer></script>
+{% endblock %}

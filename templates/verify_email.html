@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Verify email — StudentPulse AI{% endblock %}
+{% block public_content %}
+<main class="auth-page">
+  <a class="brand auth-brand" href="{{ url_for('main.landing') }}">
+    <span class="brand-mark" aria-hidden="true">S</span>
+    <span class="brand-copy"><span>student<span class="brand-accent">pulse</span></span><small>CAREER INTELLIGENCE</small></span>
+  </a>
+  <section class="auth-card">
+    <div class="eyebrow">ACCOUNT VERIFICATION</div>
+    <h1>Verify your email</h1>
+    <p>Submit the one-time link from your verification email to activate your account.</p>
+    <form method="post" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="token" value="{{ token }}">
+      <button class="button button-primary button-full" type="submit">Verify email</button>
+    </form>
+    <div class="auth-switch"><a href="{{ url_for('main.resend_verification') }}">Request another verification email</a></div>
+  </section>
+  <a class="back-home" href="{{ url_for('main.login') }}">&larr; Back to log in</a>
+</main>
+{% endblock %}

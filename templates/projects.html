@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Projects Portfolio — StudentPulse AI{% endblock %}
+{% block breadcrumb %}Projects{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <span class="eyebrow">PROFESSIONAL PORTFOLIO</span>
+    <h1>Projects &amp; proof of work</h1>
+    <p>Showcase completed and in-progress builds with preview screenshots, repository links, live demos, demonstrated skills, and mentor feedback.</p>
+  </div>
+  <div class="heading-actions">
+    <div class="score-chip">
+      <span>PROJECTS</span>
+      <strong>{{ projects|length }}</strong>
+    </div>
+    {% if guest_mode %}
+      <a class="button button-primary" href="{{ url_for('main.login') }}">Sign in to add project &rarr;</a>
+    {% else %}
+      <button class="button button-primary" type="button" data-modal-open="#addProjectModal">{{ icon('plus', 15) }} New project</button>
+    {% endif %}
+  </div>
+</section>
+
+<section class="project-gallery" aria-label="Saved projects">
+  {% if projects %}
+    {% for project in projects %}
+    <article class="card project-card">
+      {% if project['image_url'] %}
+        <img class="project-cover" src="{{ project['image_url'] }}" alt="Screenshot for {{ project['name'] }}" loading="lazy" referrerpolicy="no-referrer">
+      {% else %}
+        <div class="project-cover-empty" aria-hidden="true">
+          <span class="eyebrow">{{ project['status'] or 'COMPLETED' }}</span>
+          <strong style="font-size:17px;color:var(--text-primary);">{{ project['name'] }}</strong>
+        </div>
+      {% endif %}
+
+      <div class="project-card-body">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+          <div>
+            <span class="badge {% if project['status'] == 'In Progress' %}badge-amber{% else %}badge-emerald{% endif %}">{{ project['status'] or 'Completed' }}</span>
+            <h2 style="font-size:18px;margin-top:8px;">{{ project['name'] }}</h2>
+            {% if project['completion_date'] %}<small class="muted">{{ project['completion_date'] }}</small>{% endif %}
+          </div>
+          {% if not guest_mode %}
+          <form method="post" action="{{ url_for('main.delete_project', project_id=project['id']) }}" data-confirm="Remove {{ project['name'] }} from your portfolio?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="icon-button" type="submit" aria-label="Delete project">×</button>
+          </form>
+          {% endif %}
+        </div>
+
+        <p class="muted" style="font-size:13.5px;">{{ project['description'] or 'No project description added yet.' }}</p>
+
+        {% if project['technologies'] %}
+        <div class="portfolio-tags">
+          {% for technology in project['technologies'].split(',') if technology.strip() %}
+            <span>{{ technology.strip() }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if project['selected_skill_names'] %}
+        <div class="evidence-tags">
+          {% for skill in project['selected_skill_names'] %}
+            <span>{{ skill }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if project['mentor_feedback'] %}
+        <div class="mentor-feedback-box">
+          <strong>Mentor feedback{% if project['feedback_by'] %} · {{ project['feedback_by'] }}{% endif %}</strong>
+          <p style="margin-top:4px;color:var(--text-primary);">{{ project['mentor_feedback'] }}</p>
+        </div>
+        {% endif %}
+
+        <div class="project-card-links">
+          {% if project['link'] %}<a href="{{ project['link'] }}" target="_blank" rel="noopener noreferrer">GitHub / Repo &nearr;</a>{% endif %}
+          {% if project['demo_link'] %}<a href="{{ project['demo_link'] }}" target="_blank" rel="noopener noreferrer">Live demo &nearr;</a>{% endif %}
+          {% if not guest_mode %}
+          <details class="record-edit" style="margin-left:auto;margin-top:0;width:100%;">
+            <summary>Edit project</summary>
+            <form method="post" class="form-stack record-edit-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="action" value="edit">
+              <input type="hidden" name="project_id" value="{{ project['id'] }}">
+              <label>Project name<input name="name" maxlength="120" value="{{ project['name'] }}" required></label>
+              <label>Status
+                <select name="status">
+                  <option value="Completed" {% if project['status'] != 'In Progress' %}selected{% endif %}>Completed</option>
+                  <option value="In Progress" {% if project['status'] == 'In Progress' %}selected{% endif %}>In Progress</option>
+                </select>
+              </label>
+              <label>Description<textarea name="description" maxlength="1000" rows="3">{{ project['description'] }}</textarea></label>
+              <label>Technologies<input name="technologies" maxlength="250" value="{{ project['technologies'] }}"></label>
+              <label>Repository URL<input type="url" name="link" value="{{ project['link'] }}"></label>
+              <label>Live demo URL<input type="url" name="demo_link" value="{{ project['demo_link'] }}"></label>
+              <label>Screenshot URL<input type="url" name="image_url" value="{{ project['image_url'] }}"></label>
+              <label>Completion date<input type="date" name="completion_date" value="{{ project['completion_date'] }}"></label>
+              {% if skill_options %}
+              <fieldset class="skill-tag-picker">
+                <legend>Skills demonstrated</legend>
+                {% for skill in skill_options %}
+                  <label><input type="checkbox" name="skill_names" value="{{ skill }}" {% if skill in project['selected_skill_names'] %}checked{% endif %}>{{ skill }}</label>
+                {% endfor %}
+              </fieldset>
+              {% endif %}
+              <button class="button button-small button-primary" type="submit">Save project</button>
+            </form>
+          </details>
+          {% elif not project['link'] and not project['demo_link'] %}
+            <span class="count-badge" style="font-size:11px;">Sample project (read-only)</span>
+          {% endif %}
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  {% else %}
+    <div class="empty-state" style="grid-column:1 / -1;">
+      <img class="empty-illustration" src="{{ url_for('static', filename='images/empty-project-portfolio.svg') }}" alt="A project card ready for your first portfolio entry" loading="lazy">
+      <strong>Your portfolio starts with one project</strong>
+      <p>Add a real project with its stack, links, and demonstrated skills to strengthen your career evidence map.</p>
+      {% if guest_mode %}
+        <a class="button button-primary" href="{{ url_for('main.login') }}">Sign in to add projects &rarr;</a>
+      {% else %}
+        <button class="button button-primary" type="button" data-modal-open="#addProjectModal">Add your first project</button>
+      {% endif %}
+    </div>
+  {% endif %}
+</section>
+
+{% if not guest_mode %}
+<!-- Dedicated Add Project Modal -->
+<dialog class="workspace-dialog workspace-dialog-wide" id="addProjectModal" aria-labelledby="addProjectTitle">
+  <div class="dialog-header">
+    <div>
+      <span class="eyebrow">ADD PORTFOLIO WORK</span>
+      <h2 id="addProjectTitle">New project</h2>
+    </div>
+    <button class="icon-button" type="button" data-dialog-close aria-label="Close modal">×</button>
+  </div>
+  <form method="post" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Project name<input name="name" maxlength="120" required></label>
+    <label>Completion status
+      <select name="status">
+        <option value="Completed">Completed</option>
+        <option value="In Progress">In Progress</option>
+      </select>
+    </label>
+    <label class="span-two">Description<textarea name="description" maxlength="1000" rows="3" placeholder="Problem solved, architecture, and outcome"></textarea></label>
+    <label>Technologies<input name="technologies" maxlength="250" placeholder="Python, Flask, SQLite"></label>
+    <label>Completion date<input type="date" name="completion_date"></label>
+    <label>GitHub / repository URL <small>(optional)</small><input type="url" name="link" placeholder="https://github.com/..."></label>
+    <label>Live demo URL <small>(optional)</small><input type="url" name="demo_link" placeholder="https://..."></label>
+    <label class="span-two">Screenshot image URL <small>(optional)</small><input type="url" name="image_url" placeholder="https://..."></label>
+    {% if skill_options %}
+    <fieldset class="skill-tag-picker span-two">
+      <legend>Skills demonstrated</legend>
+      {% for skill in skill_options %}
+        <label><input type="checkbox" name="skill_names" value="{{ skill }}">{{ skill }}</label>
+      {% endfor %}
+    </fieldset>
+    {% else %}
+      <p class="form-hint span-two">Add skills first to link them to projects.</p>
+    {% endif %}
+    <div class="dialog-actions span-two">
+      <button class="button button-secondary" type="button" data-dialog-close>Cancel</button>
+      <button class="button button-primary" type="submit">Add project +</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}

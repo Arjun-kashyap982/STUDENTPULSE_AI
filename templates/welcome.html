@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#7c3aed">
+  <title>StudentPulse AI — Your Journey. Your Skills. Your Future.</title>
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem("studentpulse-theme");
+        if (saved === "dark" || saved === "light") {
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/welcome.css') }}">
+</head>
+<body>
+  <div class="welcome-shell">
+    <header class="welcome-nav">
+      <a class="welcome-brand" href="{{ url_for('main.landing') }}">
+        <span class="welcome-logo" aria-hidden="true">S</span>
+        <span class="welcome-brand-text">
+          <span class="welcome-brand-name">StudentPulse <span>AI</span></span>
+          <span class="welcome-brand-sub">CAREER INTELLIGENCE</span>
+        </span>
+      </a>
+      <nav class="welcome-nav-links" aria-label="Entry navigation">
+        <button class="welcome-theme-btn" id="welcomeThemeToggle" type="button" aria-label="Switch theme" title="Switch theme">☾</button>
+        <a class="welcome-nav-ghost" href="{{ url_for('guest.demo_faculty') }}">Faculty Showcase</a>
+        <a class="welcome-nav-ghost" href="{{ url_for('main.login') }}">Log in</a>
+      </nav>
+    </header>
+
+    <main class="welcome-hero">
+      <section class="welcome-copy">
+        <div class="welcome-eyebrow">
+          <span class="welcome-eyebrow-dot" aria-hidden="true"></span>
+          <span>Career Readiness &amp; Skill Intelligence</span>
+        </div>
+        <h1 class="welcome-title">
+          Your Journey.<br>
+          <span class="welcome-title-accent">Your Skills.</span><br>
+          Your Future.
+        </h1>
+        <p class="welcome-desc">
+          Discover your potential, track your progress and build the career you're working towards.
+        </p>
+        <div class="welcome-cta-row">
+          <a class="welcome-cta" href="{{ url_for('guest.demo_dashboard') }}">
+            <span>Start Your Journey</span>
+            <span class="welcome-cta-arrow" aria-hidden="true">&rarr;</span>
+          </a>
+          <a class="welcome-secondary" href="{{ url_for('guest.demo_faculty') }}">View Faculty Showcase</a>
+        </div>
+        <div class="welcome-highlights" aria-label="Key highlights">
+          <span class="welcome-highlight"><span class="welcome-highlight-check" aria-hidden="true">✓</span>Readiness &amp; Skill Gap Map</span>
+          <span class="welcome-highlight"><span class="welcome-highlight-check" aria-hidden="true">✓</span>What-If Simulator</span>
+          <span class="welcome-highlight"><span class="welcome-highlight-check" aria-hidden="true">✓</span>Career Advisor</span>
+        </div>
+      </section>
+
+      <div class="welcome-visual">
+        <img
+          class="welcome-art"
+          src="{{ url_for('static', filename='images/welcome-hero.svg') }}"
+          alt="Illustration showing career readiness score at 58 percent, skill alignment bars, and rising career trajectory"
+          width="640"
+          height="520"
+        >
+      </div>
+    </main>
+
+    <footer class="welcome-footer">
+      <span>StudentPulse AI · MCA Career Intelligence Platform</span>
+      <span>Exploring sample data? No sign-up required · <a href="{{ url_for('main.login') }}">Sign in to your account</a></span>
+    </footer>
+  </div>
+  <script>
+    (() => {
+      const btn = document.getElementById("welcomeThemeToggle");
+      if (!btn) return;
+      const sync = () => {
+        const dark = document.documentElement.dataset.theme === "dark";
+        btn.textContent = dark ? "☀" : "☾";
+        btn.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+      };
+      sync();
+      btn.addEventListener("click", () => {
+        const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+        document.documentElement.dataset.theme = next;
+        try { localStorage.setItem("studentpulse-theme", next); } catch (_) {}
+        sync();
+      });
+    })();
+  </script>
+</body>
+</html>

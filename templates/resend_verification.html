@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Resend verification — StudentPulse AI{% endblock %}
+{% block public_content %}
+<main class="auth-page">
+  <a class="brand auth-brand" href="{{ url_for('main.landing') }}">
+    <span class="brand-mark" aria-hidden="true">S</span>
+    <span class="brand-copy"><span>student<span class="brand-accent">pulse</span></span><small>CAREER INTELLIGENCE</small></span>
+  </a>
+  <section class="auth-card">
+    <div class="eyebrow">ACCOUNT VERIFICATION</div>
+    <h1>Resend verification email</h1>
+    <p>Enter your account email. If verification is pending, we will send a fresh one-time link.</p>
+    <form method="post" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Email address<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+      <button class="button button-primary button-full" type="submit">Send verification email</button>
+    </form>
+    <div class="auth-switch"><a href="{{ url_for('main.login') }}">Back to log in</a></div>
+  </section>
+</main>
+{% endblock %}
